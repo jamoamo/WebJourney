@@ -24,13 +24,14 @@
 package io.github.jamoamo.webjourney.reserved.entity;
 
 import io.github.jamoamo.webjourney.annotation.ExtractTextValue;
+import io.github.jamoamo.webjourney.api.entity.IEntityCache;
 import io.github.jamoamo.webjourney.api.entity.IEntityCreationListener;
 import io.github.jamoamo.webjourney.api.event.EntityScrapeCompletedEvent;
 import io.github.jamoamo.webjourney.api.event.EntityScrapeStartedEvent;
 import io.github.jamoamo.webjourney.api.web.AElement;
 import io.github.jamoamo.webjourney.api.web.IBrowser;
 import java.lang.reflect.InvocationTargetException;
-import java.util.HashMap;
+import java.util.Optional;
 import java.util.List;
 import org.apache.commons.beanutils.BeanUtils;
 import org.apache.commons.beanutils.ConvertUtils;
@@ -53,8 +54,6 @@ public final class EntityCreator<T>
 	private static final String LOGGING_ENTITY_CLASS_LABEL = "labels.WebJourney.scrape.entity.class";
 	private static final String LOGGING_ENTITY_PATH_LABEL = "labels.WebJourney.scrape.entity.path";
 	private static final Logger LOGGER = LoggerFactory.getLogger(EntityCreator.class);
-	private static final HashMap<String, Object> ENTITY_MAP = new HashMap<>();
-	private static boolean cacheEnabled = true;
 
 	private EntityCreationContext context;
 	private final EntityDefn<T> defn;
@@ -121,9 +120,81 @@ public final class EntityCreator<T>
 		this.element = element;
 	}
 
-	static void disableCache()
+	/**
+	 * Looks up a previously scraped entity by its source URL. This is intended to be called <em>before</em>
+	 * navigating to the URL, so that a hit avoids the page visit.
+	 * <p>
+	 * On a hit the creation listeners and journey passengers are notified (started, then created with the
+	 * returned copy) so observers stay balanced. Cache failures are logged and treated as a miss.
+	 *
+	 * @param sourceUrl the source URL as extracted from the parent page
+	 * @param context   the entity creation context
+	 *
+	 * @return an independent copy of the cached entity, or empty on a miss or if caching is not in use.
+	 */
+	Optional<T> findCached(String sourceUrl, EntityCreationContext context)
 	{
-		cacheEnabled = false;
+		Optional<IEntityCache> cache = cacheFor(context);
+		String url = CacheUrls.normalise(sourceUrl);
+		if(cache.isEmpty() || url == null)
+		{
+			return Optional.empty();
+		}
+		try
+		{
+			Optional<Object> cached = cache.get().get(this.defn.getFieldType(), url);
+			if(cached.isEmpty())
+			{
+				LOGGER.debug("Entity cache miss [{}:@:{}]", this.defn.getFieldType().getName(), url);
+				return Optional.empty();
+			}
+			T entity = this.defn.getFieldType().cast(cached.get());
+			LOGGER.debug("Retrieving entity from cache [{}:@:{}]", this.defn.getFieldType().getName(), url);
+			fireEntityCreationStarted(context);
+			fireEntityCreated(context, entity);
+			return Optional.of(entity);
+		}
+		catch(RuntimeException ex)
+		{
+			LOGGER.warn("Entity cache lookup failed for {}; treating as a miss", url, ex);
+			return Optional.empty();
+		}
+	}
+
+	/**
+	 * Stores a fully and successfully scraped entity under its source URL. Null entities are never stored and
+	 * cache failures are logged and ignored.
+	 *
+	 * @param sourceUrl the source URL as extracted from the parent page (not the post-redirect URL)
+	 * @param entity    the entity
+	 * @param context   the entity creation context
+	 */
+	void storeCached(String sourceUrl, T entity, EntityCreationContext context)
+	{
+		Optional<IEntityCache> cache = cacheFor(context);
+		String url = CacheUrls.normalise(sourceUrl);
+		if(cache.isEmpty() || url == null || entity == null)
+		{
+			return;
+		}
+		try
+		{
+			LOGGER.debug("Storing entity to cache [{}:@:{}]", this.defn.getFieldType().getName(), url);
+			cache.get().put(this.defn.getFieldType(), url, entity);
+		}
+		catch(RuntimeException ex)
+		{
+			LOGGER.warn("Entity cache store failed for {}; continuing without caching", url, ex);
+		}
+	}
+
+	private Optional<IEntityCache> cacheFor(EntityCreationContext ctx)
+	{
+		if(!this.useCache || ctx == null)
+		{
+			return Optional.empty();
+		}
+		return ctx.getEntityCache();
 	}
 
 	/**
@@ -187,17 +258,11 @@ public final class EntityCreator<T>
 	T createNewEntity(IValueReader reader) throws XEntityFieldScrapeException
 	{
 		MDC.put(LOGGING_ENTITY_CLASS_LABEL, this.defn.getFieldType().getCanonicalName());
-		fireEntityCreationStarted();
+		fireEntityCreationStarted(this.context);
 		LOGGER.debug("Creating new entity of type " + this.defn.getFieldType().getCanonicalName());
 		T instance = null;
 		try
 		{
-			String entityKey = createEntityKey(reader);
-			if (cacheEnabled && this.useCache && entityKey != null && ENTITY_MAP.containsKey(entityKey))
-			{
-				LOGGER.debug(String.format("Retrieving entity from cache [%s]", entityKey));
-				return this.defn.getFieldType().cast(ENTITY_MAP.get(entityKey));
-			}
 			LOGGER.debug("Creating new entity of type " + this.defn.getFieldType().getCanonicalName());
 			instance = this.defn.createInstance();
 			for (EntityFieldDefn fieldDefn : this.defn.getEntityFields())
@@ -206,8 +271,7 @@ public final class EntityCreator<T>
 				processFieldDefn(fieldDefn, instance, reader);
 				LOGGER.debug("Processed field: " + fieldDefn.getFieldName());
 			}
-			storeInstanceInCache(entityKey, instance);
-			fireEntityCreated(instance);
+			fireEntityCreated(this.context, instance);
 		}
 		finally
 		{
@@ -233,34 +297,6 @@ public final class EntityCreator<T>
 		{
 			MDC.remove(LOGGING_ENTITY_FIELD_LABEL);
 			this.context.fieldProcessComplete();
-		}
-	}
-
-	private String createEntityKey(IValueReader reader)
-	{
-		if (reader.getBrowser() == null)
-		{
-			return null;
-		}
-
-		String entityKey = null;
-		try
-		{
-			entityKey = this.defn.getFieldType().getName() + ":@:" + reader.getCurrentUrl();
-		}
-		catch (XValueReaderException ex)
-		{
-			// Ignore
-		}
-		return entityKey;
-	}
-
-	private void storeInstanceInCache(String entityKey, T instance)
-	{
-		if (cacheEnabled && this.useCache && entityKey != null)
-		{
-			LOGGER.debug(String.format("Storing entity to cache [%s]", entityKey));
-			ENTITY_MAP.put(entityKey, instance);
 		}
 	}
 
@@ -305,12 +341,12 @@ public final class EntityCreator<T>
 		return defn1.getEvaluator().evaluate(reader, this.creationListeners, this.context);
 	}
 
-	private void fireEntityCreated(T instance)
+	private void fireEntityCreated(EntityCreationContext ctx, T instance)
 	{
-		if (this.context != null && this.context.getJourneyContext() != null)
+		if (ctx != null && ctx.getJourneyContext() != null)
 		{
-			EntityScrapeCompletedEvent event = new EntityScrapeCompletedEvent(this.context.getJourneyContext(), instance);
-			this.context.getJourneyContext().getJourneyPassengers().forEach(p ->
+			EntityScrapeCompletedEvent event = new EntityScrapeCompletedEvent(ctx.getJourneyContext(), instance);
+			ctx.getJourneyContext().getJourneyPassengers().forEach(p ->
 			{
 				p.entityScrapeCompleted(event);
 				p.onEvent(event);
@@ -324,13 +360,13 @@ public final class EntityCreator<T>
 		this.creationListeners.forEach(l -> l.entityCreated(instance));
 	}
 
-	private void fireEntityCreationStarted()
+	private void fireEntityCreationStarted(EntityCreationContext ctx)
 	{
-		if (this.context != null && this.context.getJourneyContext() != null)
+		if (ctx != null && ctx.getJourneyContext() != null)
 		{
 			EntityScrapeStartedEvent event =
-				new EntityScrapeStartedEvent(this.context.getJourneyContext(), this.defn.getFieldType());
-			this.context.getJourneyContext().getJourneyPassengers().forEach(p ->
+				new EntityScrapeStartedEvent(ctx.getJourneyContext(), this.defn.getFieldType());
+			ctx.getJourneyContext().getJourneyPassengers().forEach(p ->
 			{
 				p.entityScrapeStarted(event);
 				p.onEvent(event);

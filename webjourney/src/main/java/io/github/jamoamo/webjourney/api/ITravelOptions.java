@@ -23,6 +23,7 @@
  */
 package io.github.jamoamo.webjourney.api;
 
+import io.github.jamoamo.webjourney.api.entity.IEntityCache;
 import io.github.jamoamo.webjourney.api.web.IPreferredBrowserStrategy;
 import java.time.Duration;
 import java.util.List;
@@ -122,4 +123,29 @@ public interface ITravelOptions
 	 * @param directory the screenshot directory. A {@code null} or blank value resets it to the default.
 	 */
 	void setScreenshotDirectory(String directory);
+
+	/**
+	 * Retrieves the cache used for entities extracted from a URL. The cache is consulted before navigating to
+	 * the URL, so a hit skips the page visit.
+	 * @return the entity cache. Never null.
+	 */
+	IEntityCache getEntityCache();
+
+	/**
+	 * Sets the cache used for entities extracted from a URL (for example a persistent implementation).
+	 * @param entityCache the entity cache. A {@code null} value resets it to the default in-memory cache.
+	 */
+	void setEntityCache(IEntityCache entityCache);
+
+	/**
+	 * Whether the entity cache is used at all. Enabled by default.
+	 * @return true if the entity cache is enabled.
+	 */
+	boolean isEntityCacheEnabled();
+
+	/**
+	 * Sets whether the entity cache is used. When disabled, every entity is scraped from its page.
+	 * @param enabled true to use the entity cache.
+	 */
+	void setEntityCacheEnabled(boolean enabled);
 }

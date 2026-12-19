@@ -24,6 +24,8 @@
 package io.github.jamoamo.webjourney;
 
 import io.github.jamoamo.webjourney.api.IJourneyObserver;
+import io.github.jamoamo.webjourney.api.entity.IEntityCache;
+import io.github.jamoamo.webjourney.api.entity.InMemoryEntityCache;
 import io.github.jamoamo.webjourney.api.ITravelOptions;
 import io.github.jamoamo.webjourney.api.IRetryPolicy;
 import io.github.jamoamo.webjourney.api.IJourneyPassenger;
@@ -57,6 +59,19 @@ public final class TravelOptions implements ITravelOptions
 	private boolean screenshotOnNavigationEnabled = false;
 
 	private String screenshotDirectory = DEFAULT_SCREENSHOT_DIRECTORY;
+
+	private IEntityCache entityCache = DefaultEntityCacheHolder.INSTANCE;
+
+	private boolean entityCacheEnabled = true;
+
+	/**
+	 * Lazily creates the process-wide default cache shared by all options that do not set their own, preserving
+	 * the previous behaviour of a cache that outlives individual journeys.
+	 */
+	private static final class DefaultEntityCacheHolder
+	{
+		private static final IEntityCache INSTANCE = new InMemoryEntityCache();
+	}
 
 
 	/**
@@ -170,5 +185,29 @@ public final class TravelOptions implements ITravelOptions
 	{
 		this.screenshotDirectory = (directory == null || directory.isBlank())
 			? DEFAULT_SCREENSHOT_DIRECTORY : directory;
+	}
+
+	@Override
+	public IEntityCache getEntityCache()
+	{
+		return this.entityCache;
+	}
+
+	@Override
+	public void setEntityCache(IEntityCache entityCache)
+	{
+		this.entityCache = entityCache == null ? DefaultEntityCacheHolder.INSTANCE : entityCache;
+	}
+
+	@Override
+	public boolean isEntityCacheEnabled()
+	{
+		return this.entityCacheEnabled;
+	}
+
+	@Override
+	public void setEntityCacheEnabled(boolean enabled)
+	{
+		this.entityCacheEnabled = enabled;
 	}
 }

@@ -122,6 +122,23 @@ IJourney journey = JourneyBuilder.path()
     .build();
 ```
 
+## Entity Cache (since the next release)
+
+Entities extracted from a URL (`@ExtractFromUrl` and friends) are cached by entity class and *source* URL (fragment
+dropped, scheme and host lower-cased). The cache is consulted **before** the browser navigates, so a hit skips the
+page visit (and the navigate-back) entirely. Only fully scraped entities are stored.
+
+The default cache is an in-memory, thread-safe `InMemoryEntityCache`, bounded by size (least recently used evicted
+first) and time-to-live after write, defaulting to 10000 entries and 24 hours. Override with the system properties
+`webjourney.entitycache.maxEntries` and `webjourney.entitycache.ttl` (ISO-8601, e.g. `PT12H`), or plug in your own
+`IEntityCache` (for example a persistent one) via `ITravelOptions.setEntityCache(...)`. Implementations must be
+thread-safe and return an independent instance from every `get`. Disable caching with
+`ITravelOptions.setEntityCacheEnabled(false)`.
+
+On a cache hit the journey passengers and creation listeners receive `entityCreationStarted` followed by
+`entityCreated` with the copy, so they stay balanced. Concurrent first misses for the same URL may both scrape;
+the last write wins.
+
 ## Text Node Extraction (since 0.8.0)
 
 `@ExtractValue` resolves its XPath to an element. Some content, however, is a bare text node sitting
