@@ -23,6 +23,9 @@
  */
 package io.github.jamoamo.webjourney.reserved.entity;
 
+import io.github.jamoamo.webjourney.api.ITravelOptions;
+import io.github.jamoamo.webjourney.api.entity.IEntityCache;
+import java.util.Optional;
 import java.util.Stack;
 import io.github.jamoamo.webjourney.api.IRetryPolicy;
 
@@ -85,6 +88,25 @@ public final class EntityCreationContext
 	 {
 		  this(entityDefn, retryPolicy);
 		  this.journeyContext = journeyContext;
+	 }
+
+	 /**
+	  * Gets the entity cache for this creation, taken from the journey's travel options.
+	  *
+	  * @return the entity cache, or empty if there is no journey context or caching is disabled.
+	  */
+	 public Optional<IEntityCache> getEntityCache()
+	 {
+		  if(this.journeyContext == null)
+		  {
+				return Optional.empty();
+		  }
+		  ITravelOptions options = this.journeyContext.getOptions();
+		  if(options == null || !options.isEntityCacheEnabled())
+		  {
+				return Optional.empty();
+		  }
+		  return Optional.ofNullable(options.getEntityCache());
 	 }
 
 	 /**

@@ -399,7 +399,6 @@ public class EntityCreatorTest
 	 @BeforeEach
 	 public void testSetupForTest()
 	 {
-		  EntityCreator.disableCache();
 	 }
 
 	 /**

@@ -30,6 +30,7 @@ import io.github.jamoamo.webjourney.reserved.reflection.FieldInfo;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -102,6 +103,12 @@ class EntitiesCreatorConverter
 		  {
 				IRetryPolicy policyToUse = getRetryPolicy(context);
 
+				Optional<Object> cached = this.entityCreator.findCached(source, context);
+				if(cached.isPresent())
+				{
+					return cached.get();
+				}
+
 				Object instance = policyToUse.execute(() -> {
 					logger.debug("Creating entity from URL: {}", source);
 					URI uri = new URI(source);
@@ -110,6 +117,7 @@ class EntitiesCreatorConverter
 					return this.entityCreator.createNewEntity(reader.getBrowser(), context);
 				});
 
+				this.entityCreator.storeCached(source, instance, context);
 				NavigationUtils.retryNavigateBack(reader, 3, 500L);
 
 				return instance;
