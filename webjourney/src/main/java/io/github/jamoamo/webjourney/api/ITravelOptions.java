@@ -105,16 +105,25 @@ public interface ITravelOptions
 	 * This default applies to reads that do not specify their own wait. A {@link Duration#isZero() zero} duration
 	 * disables waiting, which suits pages whose elements are all present once loaded. Such an element is still only
 	 * taken to be absent once its page has loaded, or {@link #getElementWaitTimeout()} has passed.
+	 * <p>
+	 * An implementation without this option uses its {@link #getElementWaitTimeout() element wait} here too.
 	 * @return the default wait timeout for optional elements and lists. Never returns a negative duration.
 	 */
-	Duration getOptionalElementWaitTimeout();
+	default Duration getOptionalElementWaitTimeout()
+	{
+		return getElementWaitTimeout();
+	}
 
 	/**
 	 * Sets the default maximum time to wait for optional elements and lists of elements.
 	 * @param timeout the default wait timeout. A {@code null} or zero duration disables waiting.
+	 * @throws UnsupportedOperationException if the implementation does not have this option.
 	 * @see #getOptionalElementWaitTimeout()
 	 */
-	void setOptionalElementWaitTimeout(Duration timeout);
+	default void setOptionalElementWaitTimeout(Duration timeout)
+	{
+		throw new UnsupportedOperationException("These travel options have no wait for optional elements");
+	}
 
 	/**
 	 * Whether a screenshot should be captured after each navigation (to a URL, back, or forward).

@@ -59,7 +59,7 @@ import org.openqa.selenium.chrome.ChromeOptions;
 @Timeout(60)
 public class AbsentElementWaitIntegrationTest
 {
-	private static final String ROWS = "<table><tr><td>one</td></tr><tr><td>two</td></tr></table>";
+	private static final String ROWS = "<table><tr><td class=\"first\">one</td></tr><tr><td class=\"second\">two</td></tr></table>";
 	/** Far longer than the tests take, so that waiting for any one element shows. */
 	private static final Duration LONG_WAIT = Duration.ofSeconds(20);
 
@@ -156,6 +156,9 @@ public class AbsentElementWaitIntegrationTest
 		assertEquals(2, page.getRows().size());
 		assertNull(page.getRows().get(0).getAbsent());
 		assertEquals(List.of(), page.getRows().get(0).getAbsentList());
+		assertEquals(List.of(), page.getRows().get(0).getAbsentLinks());
+		assertEquals(List.of("first"), page.getRows().get(0).getCellClasses());
+		assertEquals(List.of("second"), page.getRows().get(1).getCellClasses());
 	}
 
 	@Test
@@ -290,5 +293,9 @@ public class AbsentElementWaitIntegrationTest
 		private String absent;
 		@ExtractValue(path = "b")
 		private List<String> absentList;
+		@ExtractValue(path = "b", attribute = "href")
+		private List<String> absentLinks;
+		@ExtractValue(path = "td", attribute = "class")
+		private List<String> cellClasses;
 	}
 }

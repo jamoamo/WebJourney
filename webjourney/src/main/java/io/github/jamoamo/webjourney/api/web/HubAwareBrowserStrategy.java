@@ -23,6 +23,7 @@
  */
 package io.github.jamoamo.webjourney.api.web;
 
+import io.github.jamoamo.webjourney.api.IJourneyContext;
 import java.time.Duration;
 import java.util.Objects;
 import org.slf4j.Logger;
@@ -95,6 +96,19 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 	@Override
 	public IBrowser getPreferredBrowser(IBrowserOptions options)
 	{
+		return getPreferredBrowser(options, null);
+	}
+
+	/**
+	 * Gets a browser on the hub, or a local one, that follows the journey's travel options and browser arguments.
+	 *
+	 * @param options the options for the browser
+	 * @param journeyContext the context of the journey the browser is for, or {@code null} if there is none
+	 * @return the browser to use
+	 */
+	@Override
+	public IBrowser getPreferredBrowser(IBrowserOptions options, IJourneyContext journeyContext)
+	{
 		// Check if remote execution is explicitly configured
 		boolean useRemote = shouldUseRemote(options);
 		
@@ -103,7 +117,7 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 			try
 			{
 				LOGGER.debug("Attempting to create browser on remote hub");
-				IBrowser remoteBrowser = remoteFactory.createBrowser(options);
+				IBrowser remoteBrowser = createBrowser(remoteFactory, options, journeyContext);
 				LOGGER.info("Successfully created browser on remote hub");
 				return remoteBrowser;
 			}
@@ -114,7 +128,7 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 				if (enableFallback && localFactory != null)
 				{
 					LOGGER.info("Falling back to local browser execution");
-					return createLocalBrowser(options);
+					return createLocalBrowser(options, journeyContext);
 				}
 				else
 				{
@@ -125,7 +139,7 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 		else
 		{
 			// Use local execution directly
-			return createLocalBrowser(options);
+			return createLocalBrowser(options, journeyContext);
 		}
 	}
 	
@@ -184,7 +198,7 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 	/**
 	 * Creates a browser using the local factory.
 	 */
-	private IBrowser createLocalBrowser(IBrowserOptions options)
+	private IBrowser createLocalBrowser(IBrowserOptions options, IJourneyContext journeyContext)
 	{
 		if (localFactory == null)
 		{
@@ -203,7 +217,13 @@ public class HubAwareBrowserStrategy implements IPreferredBrowserStrategy
 			}
 		}
 		
-		return localFactory.createBrowser(localOptions);
+		return createBrowser(localFactory, localOptions, journeyContext);
+	}
+
+	private static IBrowser createBrowser(IBrowserFactory factory, IBrowserOptions options,
+		IJourneyContext journeyContext)
+	{
+		return journeyContext == null ? factory.createBrowser(options) : factory.createBrowser(options, journeyContext);
 	}
 	
 	/**
