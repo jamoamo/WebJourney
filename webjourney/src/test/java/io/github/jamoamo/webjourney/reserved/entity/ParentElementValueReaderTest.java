@@ -28,6 +28,7 @@ import io.github.jamoamo.webjourney.api.web.IBrowser;
 import io.github.jamoamo.webjourney.api.web.IBrowserWindow;
 import io.github.jamoamo.webjourney.api.web.XElementDoesntExistException;
 import java.net.URL;
+import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -48,6 +49,21 @@ public class ParentElementValueReaderTest
 
 	 public ParentElementValueReaderTest()
 	 {
+	 }
+
+	 @Test
+	 public void testGetAttributes_passesTheWaitOn()
+		  throws Exception
+	 {
+		  AElement first = Mockito.mock(AElement.class);
+		  Mockito.when(first.getAttribute("href")).thenReturn("/a");
+		  AElement second = Mockito.mock(AElement.class);
+		  Mockito.when(second.getAttribute("href")).thenReturn("/b");
+		  AElement parentElement = Mockito.mock(AElement.class);
+		  Mockito.doReturn(List.of(first, second)).when(parentElement).findElements("a", Duration.ofSeconds(3));
+		  ParentElementValueReader reader = new ParentElementValueReader(Mockito.mock(IBrowser.class), parentElement);
+
+		  assertEquals(List.of("/a", "/b"), reader.getAttributes("a", "href", Duration.ofSeconds(3)));
 	 }
 
 	 /**

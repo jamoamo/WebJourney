@@ -23,7 +23,10 @@
  */
 package io.github.jamoamo.webjourney;
 
+import org.mockito.Mockito;
+import io.github.jamoamo.webjourney.api.ITravelOptions;
 import java.time.Duration;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import org.junit.jupiter.api.Test;
 
@@ -58,6 +61,17 @@ public class TravelOptionsTest
 		assertEquals(Duration.ZERO, options.getOptionalElementWaitTimeout());
 		options.setOptionalElementWaitTimeout(Duration.ofSeconds(-5));
 		assertEquals(Duration.ZERO, options.getOptionalElementWaitTimeout());
+	}
+
+	/** Implementations written before the option existed keep the wait they had for optional elements. */
+	@Test
+	public void testOptionalElementWaitTimeout_ImplementationWithoutIt()
+	{
+		ITravelOptions options = Mockito.mock(ITravelOptions.class, Mockito.CALLS_REAL_METHODS);
+		Mockito.doReturn(Duration.ofSeconds(4)).when(options).getElementWaitTimeout();
+
+		assertEquals(Duration.ofSeconds(4), options.getOptionalElementWaitTimeout());
+		assertThrows(UnsupportedOperationException.class, () -> options.setOptionalElementWaitTimeout(Duration.ZERO));
 	}
 
 	@Test
