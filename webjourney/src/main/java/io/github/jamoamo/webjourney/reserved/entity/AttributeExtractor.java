@@ -81,8 +81,8 @@ class AttributeExtractor implements IExtractor<String>
 	{
 		try
 		{
-			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, entityCreationContext);
-			AElement element = wait.isZero()
+			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, this.optional, entityCreationContext);
+			AElement element = wait == null
 				? browser.getElement(this.elementXPath, this.optional)
 				: browser.getElement(this.elementXPath, this.optional, wait);
 			if (this.optional && element == null)

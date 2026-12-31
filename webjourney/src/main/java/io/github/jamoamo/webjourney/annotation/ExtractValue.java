@@ -61,10 +61,12 @@ public @interface ExtractValue
 	 * When the element is not immediately present the extraction will wait, up to this many seconds, for it to
 	 * appear in the page before reading its value.
 	 * <ul>
-	 * <li>A negative value (the default) means the wait configured on the journey's
-	 * {@link io.github.jamoamo.webjourney.api.ITravelOptions#getElementWaitTimeout() travel options} is used.</li>
-	 * <li>A value of {@code 0} disables waiting, reading the element immediately.</li>
-	 * <li>A positive value waits up to that many seconds for the element to be present.</li>
+	 * <li>A negative value (the default) means the wait configured on the journey's travel options is used:
+	 * {@link io.github.jamoamo.webjourney.api.ITravelOptions#getElementWaitTimeout() one} for required elements and
+	 * {@link io.github.jamoamo.webjourney.api.ITravelOptions#getOptionalElementWaitTimeout() another} for optional
+	 * elements and lists.</li>
+	 * <li>A value of {@code 0} disables waiting, reading the element as soon as its page has loaded.</li>
+	 * <li>A positive value waits up to that many seconds for the element to be present, or for a list, its first item.</li>
 	 * </ul>
 	 * @return the number of seconds to wait for the element, or a negative value to inherit the global default.
 	 */

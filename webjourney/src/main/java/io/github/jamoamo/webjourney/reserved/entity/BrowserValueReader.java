@@ -93,10 +93,6 @@ class BrowserValueReader implements IValueReader
 	@Override
 	public String getElementText(String xPath, boolean optional, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getElementText(xPath, optional);
-		}
 		try
 		{
 			return this.browser
@@ -114,10 +110,6 @@ class BrowserValueReader implements IValueReader
 	@Override
 	public AElement getElement(String xPath, boolean optional, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getElement(xPath, optional);
-		}
 		try
 		{
 			return this.browser.getActiveWindow().getCurrentPage().getElement(xPath, optional, wait);
@@ -131,10 +123,6 @@ class BrowserValueReader implements IValueReader
 	@Override
 	public String getAttribute(String elementXPath, String attr, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getAttribute(elementXPath, attr);
-		}
 		try
 		{
 			return this.browser
@@ -147,11 +135,6 @@ class BrowserValueReader implements IValueReader
 		{
 			throw new XValueReaderException(ex);
 		}
-	}
-
-	private static boolean isWaitRequested(Duration wait)
-	{
-		return wait != null && !wait.isZero() && !wait.isNegative();
 	}
 
 	@Override
@@ -177,6 +160,24 @@ class BrowserValueReader implements IValueReader
 						.getActiveWindow()
 						.getCurrentPage()
 						.getElements(elementXPath))
+				.map(e -> e.getAttribute(attr))
+				.collect(Collectors.toList());
+		}
+		catch(XWebException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
+	@Override
+	public List<String> getAttributes(String elementXPath, String attr, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return Failable.stream(
+					this.browser
+						.getActiveWindow()
+						.getCurrentPage()
+						.getElements(elementXPath, wait))
 				.map(e -> e.getAttribute(attr))
 				.collect(Collectors.toList());
 		}
@@ -224,6 +225,18 @@ class BrowserValueReader implements IValueReader
 			throw new XValueReaderException(ex);
 		}
 	}
+	@Override
+	public List<? extends AElement> getElements(String xPath, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return this.browser.getActiveWindow().getCurrentPage().getElements(xPath, wait);
+		}
+		catch(XWebException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
 
 	@Override
 	public List<String> getElementTexts(String xPath) throws XValueReaderException
@@ -235,6 +248,24 @@ class BrowserValueReader implements IValueReader
 						.getActiveWindow()
 						.getCurrentPage()
 						.getElements(xPath))
+				.map(e -> e.getElementText())
+				.collect(Collectors.toList());
+		}
+		catch(XWebException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
+	@Override
+	public List<String> getElementTexts(String xPath, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return Failable.stream(
+					this.browser
+						.getActiveWindow()
+						.getCurrentPage()
+						.getElements(xPath, wait))
 				.map(e -> e.getElementText())
 				.collect(Collectors.toList());
 		}

@@ -91,12 +91,7 @@ public abstract class RemoteBrowserFactory<T extends Capabilities> implements IR
 			T browserOptions = createBrowserOptions(options, context);
 			RemoteWebDriver driver = createRemoteDriver(browserOptions);
 			ITravelOptions travelOptions = context == null ? null : context.getOptions();
-			if(travelOptions == null)
-			{
-				return new SeleniumDrivenBrowser(driver);
-			}
-			return new SeleniumDrivenBrowser(driver, travelOptions.isScreenshotOnNavigationEnabled(),
-				travelOptions.getScreenshotDirectory());
+			return new SeleniumDrivenBrowser(driver, travelOptions);
 		}
 		catch (Exception e)
 		{

@@ -40,20 +40,23 @@ class ChildElementListItemLocator implements ISeleniumElementLocator
 	private final By by;
 	private final int index;
 	private final boolean optional;
+	private final ElementLookup lookup;
 	private WebElement cached;
 
 	ChildElementListItemLocator(SeleniumElement element, By by, int index, boolean optional)
 	{
-		this(element, by, index, optional, null);
+		this(element, by, index, optional, null, new ElementLookup(null));
 	}
 
-	ChildElementListItemLocator(SeleniumElement element, By by, int index, boolean optional, WebElement resolved)
+	ChildElementListItemLocator(SeleniumElement element, By by, int index, boolean optional, WebElement resolved,
+		ElementLookup lookup)
 	{
 		this.element = element;
 		this.by = by;
 		this.index = index;
 		this.optional = optional;
 		this.cached = resolved;
+		this.lookup = lookup;
 	}
 
 	@Override
@@ -80,7 +83,7 @@ class ChildElementListItemLocator implements ISeleniumElementLocator
 	{
 		try
 		{
-			return this.element.getWebElement().findElements(this.by).get(this.index);
+			return this.lookup.findAll(this.element.getWebElement(), this.by, null).get(this.index);
 		}
 		catch(NoSuchElementException | IndexOutOfBoundsException ex)
 		{

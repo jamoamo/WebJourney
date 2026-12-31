@@ -102,10 +102,6 @@ class ParentElementValueReader implements IValueReader
 	@Override
 	public String getElementText(String xPath, boolean optional, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getElementText(xPath, optional);
-		}
 		try
 		{
 			AElement element = getElement(xPath, optional, wait);
@@ -128,10 +124,6 @@ class ParentElementValueReader implements IValueReader
 	@Override
 	public AElement getElement(String xPath, boolean optional, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getElement(xPath, optional);
-		}
 		try
 		{
 			return this.parentElement.findElement(xPath, optional, wait);
@@ -149,10 +141,6 @@ class ParentElementValueReader implements IValueReader
 	@Override
 	public String getAttribute(String element, String attr, Duration wait) throws XValueReaderException
 	{
-		if(!isWaitRequested(wait))
-		{
-			return getAttribute(element, attr);
-		}
 		try
 		{
 			return this.parentElement.findElement(element, false, wait).getAttribute(attr);
@@ -161,11 +149,6 @@ class ParentElementValueReader implements IValueReader
 		{
 			throw new XValueReaderException(ex);
 		}
-	}
-
-	private static boolean isWaitRequested(Duration wait)
-	{
-		return wait != null && !wait.isZero() && !wait.isNegative();
 	}
 
 	@Override
@@ -188,6 +171,22 @@ class ParentElementValueReader implements IValueReader
 		{
 			return Failable.stream(
 					this.parentElement.findElements(element)
+				)
+				.map(elem -> elem.getAttribute(attr))
+				.collect(Collectors.toList());
+		}
+		catch(XElementDoesntExistException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
+	@Override
+	public List<String> getAttributes(String element, String attr, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return Failable.stream(
+					this.parentElement.findElements(element, wait)
 				)
 				.map(elem -> elem.getAttribute(attr))
 				.collect(Collectors.toList());
@@ -236,6 +235,18 @@ class ParentElementValueReader implements IValueReader
 			throw new XValueReaderException(ex);
 		}
 	}
+	@Override
+	public List<? extends AElement> getElements(String xPath, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return this.parentElement.findElements(xPath, wait);
+		}
+		catch(XElementDoesntExistException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
 
 	@Override
 	public List<String> getElementTexts(String xPath) throws XValueReaderException
@@ -243,6 +254,20 @@ class ParentElementValueReader implements IValueReader
 		try
 		{
 			return Failable.stream(this.parentElement.findElements(xPath))
+				.map(element -> element.getElementText())
+					.collect(Collectors.toList());
+		}
+		catch(XElementDoesntExistException ex)
+		{
+			throw new XValueReaderException(ex);
+		}
+	}
+	@Override
+	public List<String> getElementTexts(String xPath, Duration wait) throws XValueReaderException
+	{
+		try
+		{
+			return Failable.stream(this.parentElement.findElements(xPath, wait))
 				.map(element -> element.getElementText())
 					.collect(Collectors.toList());
 		}

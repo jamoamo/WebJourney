@@ -23,6 +23,7 @@
  */
 package io.github.jamoamo.webjourney.reserved.selenium;
 
+import io.github.jamoamo.webjourney.api.ITravelOptions;
 import io.github.jamoamo.webjourney.api.web.IBrowser;
 import io.github.jamoamo.webjourney.api.web.IBrowserWindow;
 import io.github.jamoamo.webjourney.api.web.SessionCookie;
@@ -45,7 +46,6 @@ class SeleniumDrivenBrowser implements IBrowser
 {
 	
 	private static final Logger LOGGER = LoggerFactory.getLogger(SeleniumDrivenBrowser.class);
-	private static final int DEFAULT_TIMEOUT = 10;
 
 	private final RemoteWebDriver driver;
 	private final SeleniumWindowManager windowManager;
@@ -55,14 +55,30 @@ class SeleniumDrivenBrowser implements IBrowser
 
 	SeleniumDrivenBrowser(RemoteWebDriver driver)
 	{
-		this(driver, false, null);
+		this(driver, null);
 	}
 
-	SeleniumDrivenBrowser(RemoteWebDriver driver, boolean screenshotEnabled, String screenshotDirectory)
+	/**
+	 * Creates a new instance.
+	 *
+	 * @param driver        the driver
+	 * @param travelOptions the options of the journey the browser is for, or {@code null} for the defaults
+	 */
+	SeleniumDrivenBrowser(RemoteWebDriver driver, ITravelOptions travelOptions)
 	{
 		this.driver = driver;
-		this.windowManager = new SeleniumWindowManager(this.driver, screenshotEnabled, screenshotDirectory);
-		this.driver.manage().timeouts().implicitlyWait(Duration.ofSeconds(DEFAULT_TIMEOUT));
+		if(travelOptions == null)
+		{
+			this.windowManager = new SeleniumWindowManager(this.driver);
+		}
+		else
+		{
+			this.windowManager = new SeleniumWindowManager(this.driver, travelOptions.isScreenshotOnNavigationEnabled(),
+				travelOptions.getScreenshotDirectory(),
+				new ElementLookup(this.driver, travelOptions.getElementWaitTimeout()));
+		}
+		// ElementLookup does all the waiting. An implicit wait would be added to each of its lookups.
+		this.driver.manage().timeouts().implicitlyWait(Duration.ZERO);
 		this.browserName = this.driver.getCapabilities().getBrowserName();
 		this.browserVersion = this.driver.getCapabilities().getBrowserVersion();
 		

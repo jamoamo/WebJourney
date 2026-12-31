@@ -24,6 +24,7 @@
 package io.github.jamoamo.webjourney.reserved.entity;
 
 import io.github.jamoamo.webjourney.api.web.AElement;
+import java.time.Duration;
 import java.util.List;
 
 import org.slf4j.Logger;
@@ -38,13 +39,23 @@ abstract class AElementsExtractor implements IExtractor<List<? extends AElement>
 	private static final Logger LOGGER = LoggerFactory.getLogger(AElementsExtractor.class);
 	private final String xPath;
 	private final ICondition condition;
+	private final long waitSeconds;
 
 	AElementsExtractor(
 		String xPath,
 		ICondition condition)
 	{
+		this(xPath, condition, -1);
+	}
+
+	AElementsExtractor(
+		String xPath,
+		ICondition condition,
+		long waitSeconds)
+	{
 		this.xPath = xPath;
 		this.condition = condition;
+		this.waitSeconds = waitSeconds;
 	}
 
 	@Override
@@ -54,7 +65,8 @@ abstract class AElementsExtractor implements IExtractor<List<? extends AElement>
 		try
 		{
 			LOGGER.debug("Extracting elements: {}", this.xPath);
-			return reader.getElements(this.xPath);
+			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, true, entityCreationContext);
+			return wait == null ? reader.getElements(this.xPath) : reader.getElements(this.xPath, wait);
 		}
 		catch (XValueReaderException ex)
 		{

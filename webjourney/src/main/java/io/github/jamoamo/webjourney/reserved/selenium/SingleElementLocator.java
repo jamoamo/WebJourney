@@ -26,12 +26,8 @@ package io.github.jamoamo.webjourney.reserved.selenium;
 import io.github.jamoamo.webjourney.api.web.XElementDoesntExistException;
 import java.time.Duration;
 import org.openqa.selenium.By;
-import org.openqa.selenium.NoSuchElementException;
-import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
 
 /**
  *
@@ -43,13 +39,14 @@ class SingleElementLocator implements ISeleniumElementLocator
 	private final By by;
 	private final boolean optional;
 	private final Duration wait;
+	private final ElementLookup lookup;
 
 	SingleElementLocator(
 		WebDriver driver,
 		By by,
 		boolean optional)
 	{
-		this(driver, by, optional, Duration.ZERO);
+		this(driver, by, optional, null);
 	}
 
 	SingleElementLocator(
@@ -58,40 +55,28 @@ class SingleElementLocator implements ISeleniumElementLocator
 		boolean optional,
 		Duration wait)
 	{
+		this(driver, by, optional, wait, new ElementLookup(driver));
+	}
+
+	SingleElementLocator(
+		WebDriver driver,
+		By by,
+		boolean optional,
+		Duration wait,
+		ElementLookup lookup)
+	{
 		this.driver = driver;
 		this.by = by;
 		this.optional = optional;
 		this.wait = wait;
+		this.lookup = lookup;
 	}
 
 	@Override
 	public WebElement findElement() throws XElementDoesntExistException
 	{
-		if (this.wait != null && !this.wait.isZero() && !this.wait.isNegative())
-		{
-			return findElementWaiting();
-		}
-		try
-		{
-			return this.driver.findElement(this.by);
-		}
-		catch (NoSuchElementException ex)
-		{
-			return handleMissingElement();
-		}
-	}
-
-	private WebElement findElementWaiting() throws XElementDoesntExistException
-	{
-		try
-		{
-			return new WebDriverWait(this.driver, this.wait)
-				.until(ExpectedConditions.presenceOfElementLocated(this.by));
-		}
-		catch (TimeoutException ex)
-		{
-			return handleMissingElement();
-		}
+		WebElement element = this.lookup.find(this.driver, this.by, this.wait);
+		return element == null ? handleMissingElement() : element;
 	}
 
 	private WebElement handleMissingElement() throws XElementDoesntExistException

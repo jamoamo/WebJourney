@@ -99,12 +99,7 @@ public final class EdgeBrowserFactory implements IBrowserFactory
 		logDriverInfo(driver);
 
 		ITravelOptions travelOptions = journeyContext == null ? null : journeyContext.getOptions();
-		if(travelOptions == null)
-		{
-			return new SeleniumDrivenBrowser(driver);
-		}
-		return new SeleniumDrivenBrowser(driver, travelOptions.isScreenshotOnNavigationEnabled(),
-			travelOptions.getScreenshotDirectory());
+		return new SeleniumDrivenBrowser(driver, travelOptions);
 	}
 
 	protected EdgeOptions createEdgeOptions(IBrowserOptions browserOptions)

@@ -34,10 +34,30 @@ import org.junit.jupiter.api.Test;
 public class TravelOptionsTest
 {
 	@Test
-	public void testGetElementWaitTimeout_DefaultsToZero()
+	public void testWaitTimeouts_DefaultToTenSeconds()
 	{
 		TravelOptions options = new TravelOptions();
-		assertEquals(Duration.ZERO, options.getElementWaitTimeout());
+		assertEquals(Duration.ofSeconds(10), options.getElementWaitTimeout());
+		assertEquals(Duration.ofSeconds(10), options.getOptionalElementWaitTimeout());
+	}
+
+	@Test
+	public void testSetOptionalElementWaitTimeout_LeavesTheOtherAlone()
+	{
+		TravelOptions options = new TravelOptions();
+		options.setOptionalElementWaitTimeout(Duration.ZERO);
+		assertEquals(Duration.ZERO, options.getOptionalElementWaitTimeout());
+		assertEquals(Duration.ofSeconds(10), options.getElementWaitTimeout());
+	}
+
+	@Test
+	public void testGetOptionalElementWaitTimeout_NullAndNegativeCoercedToZero()
+	{
+		TravelOptions options = new TravelOptions();
+		options.setOptionalElementWaitTimeout(null);
+		assertEquals(Duration.ZERO, options.getOptionalElementWaitTimeout());
+		options.setOptionalElementWaitTimeout(Duration.ofSeconds(-5));
+		assertEquals(Duration.ZERO, options.getOptionalElementWaitTimeout());
 	}
 
 	@Test

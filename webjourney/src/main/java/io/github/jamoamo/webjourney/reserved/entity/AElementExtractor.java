@@ -71,8 +71,8 @@ abstract class AElementExtractor implements IExtractor<AElement>
 	{
 		try
 		{
-			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, entityCreationContext);
-			if(wait.isZero())
+			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, this.optional, entityCreationContext);
+			if(wait == null)
 			{
 				return reader.getElement(this.xPath, this.optional);
 			}

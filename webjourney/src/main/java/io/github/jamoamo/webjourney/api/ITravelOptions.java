@@ -85,8 +85,9 @@ public interface ITravelOptions
 	/**
 	 * Retrieves the default maximum time to wait for an element to be present when reading it.
 	 * <p>
-	 * This default applies to element reads that do not specify their own wait. A {@link Duration#isZero() zero}
-	 * (or {@code null}) duration disables waiting.
+	 * This default applies to reads of a single, required element that do not specify their own wait. A
+	 * {@link Duration#isZero() zero} duration disables waiting. It is also how long an element is looked for while its
+	 * page is still loading, however short the element's own wait.
 	 * @return the default element wait timeout. Never returns a negative duration.
 	 */
 	Duration getElementWaitTimeout();
@@ -96,6 +97,24 @@ public interface ITravelOptions
 	 * @param timeout the default element wait timeout. A {@code null} or zero duration disables waiting.
 	 */
 	void setElementWaitTimeout(Duration timeout);
+
+	/**
+	 * Retrieves the default maximum time to wait for elements that a page may properly be without: optional elements,
+	 * the elements conditions are evaluated on, and lists of elements, where it is the wait for the first item.
+	 * <p>
+	 * This default applies to reads that do not specify their own wait. A {@link Duration#isZero() zero} duration
+	 * disables waiting, which suits pages whose elements are all present once loaded. Such an element is still only
+	 * taken to be absent once its page has loaded, or {@link #getElementWaitTimeout()} has passed.
+	 * @return the default wait timeout for optional elements and lists. Never returns a negative duration.
+	 */
+	Duration getOptionalElementWaitTimeout();
+
+	/**
+	 * Sets the default maximum time to wait for optional elements and lists of elements.
+	 * @param timeout the default wait timeout. A {@code null} or zero duration disables waiting.
+	 * @see #getOptionalElementWaitTimeout()
+	 */
+	void setOptionalElementWaitTimeout(Duration timeout);
 
 	/**
 	 * Whether a screenshot should be captured after each navigation (to a URL, back, or forward).

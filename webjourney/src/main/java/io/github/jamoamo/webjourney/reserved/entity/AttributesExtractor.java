@@ -23,6 +23,7 @@
  */
 package io.github.jamoamo.webjourney.reserved.entity;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -35,6 +36,7 @@ class AttributesExtractor implements IExtractor<List<String>>
 	private final String attribute;
 	private final ICondition condition;
 	private final boolean optional;
+	private final long waitSeconds;
 
 	AttributesExtractor(
 		String xPath,
@@ -42,10 +44,21 @@ class AttributesExtractor implements IExtractor<List<String>>
 		ICondition condition,
 		boolean optional)
 	{
+		this(xPath, attribute, condition, optional, -1);
+	}
+
+	AttributesExtractor(
+		String xPath,
+		String attribute,
+		ICondition condition,
+		boolean optional,
+		long waitSeconds)
+	{
 		this.xpath = xPath;
 		this.attribute = attribute;
 		this.condition = condition;
 		this.optional = optional;
+		this.waitSeconds = waitSeconds;
 	}
 
 	@Override
@@ -54,7 +67,10 @@ class AttributesExtractor implements IExtractor<List<String>>
 	{
 		try
 		{
-			return browser.getAttributes(this.xpath, this.attribute);
+			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, true, entityCreationContext);
+			return wait == null
+				? browser.getAttributes(this.xpath, this.attribute)
+				: browser.getAttributes(this.xpath, this.attribute, wait);
 		}
 		catch (XValueReaderException ex)
 		{
