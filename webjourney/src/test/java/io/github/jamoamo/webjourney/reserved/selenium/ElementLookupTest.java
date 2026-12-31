@@ -123,6 +123,15 @@ class ElementLookupTest
 	}
 
 	@Test
+	void nullLoadTimeout_doesNotWaitForThePageToLoad()
+	{
+		when(this.driver.findElement(BY)).thenThrow(new NoSuchElementException("absent"));
+
+		assertNull(new ElementLookup(this.driver, null).find(this.driver, BY, Duration.ZERO));
+		verify(this.driver, never()).executeScript(anyString());
+	}
+
+	@Test
 	void pageReplacedDuringTheCheck_isTakenAsStillLoading()
 	{
 		when(this.driver.findElement(BY)).thenThrow(new NoSuchElementException("absent")).thenReturn(this.element);

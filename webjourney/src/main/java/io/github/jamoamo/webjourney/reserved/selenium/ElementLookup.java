@@ -70,12 +70,13 @@ final class ElementLookup
 	 *
 	 * @param driver      the driver, used to tell if the page has loaded. If it is {@code null}, or can't run
 	 *                    scripts, the page is taken to have loaded.
-	 * @param loadTimeout how long to keep looking for an element while the page is still loading
+	 * @param loadTimeout how long to keep looking for an element while the page is still loading; {@code null} is
+	 *                    taken as zero
 	 */
 	ElementLookup(WebDriver driver, Duration loadTimeout)
 	{
 		this.driver = driver;
-		this.loadTimeout = loadTimeout;
+		this.loadTimeout = loadTimeout == null ? Duration.ZERO : loadTimeout;
 	}
 
 	/**
