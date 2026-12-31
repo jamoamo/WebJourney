@@ -87,6 +87,19 @@ public abstract class AElement
 	 * @throws io.github.jamoamo.webjourney.api.web.XElementDoesntExistException if the element doesn't exist
 	 */
 	public abstract List<? extends AElement> findElements(String path) throws XElementDoesntExistException;
+
+	/**
+	 * Finds a list of sub-element using the xpath, waiting for there to be at least one.
+	 * @param path the xpath.
+	 * @param wait the maximum time to wait for a sub-element to be present. A zero or negative duration disables
+	 * waiting.
+	 * @return list of sub-elements
+	 * @throws io.github.jamoamo.webjourney.api.web.XElementDoesntExistException if the element doesn't exist
+	 */
+	public List<? extends AElement> findElements(String path, Duration wait) throws XElementDoesntExistException
+	{
+		return findElements(path);
+	}
 	
 	/**
 	 * Clicks the element.

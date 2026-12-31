@@ -78,6 +78,21 @@ public interface IWebPage
 	 * @throws io.github.jamoamo.webjourney.api.web.XWebException if a browsing error occurs
 	 */
 	List<? extends AElement> getElements(String xPath) throws XWebException;
+
+	/**
+	 * Find a list of elements that match the xpath expression, waiting for there to be at least one.
+	 *
+	 * @param xPath xPath expression to the elements.
+	 * @param wait the maximum time to wait for an element to be present. A zero or negative duration disables
+	 * waiting.
+	 *
+	 * @return the found Elements.
+	 * @throws io.github.jamoamo.webjourney.api.web.XWebException if a browsing error occurs
+	 */
+	default List<? extends AElement> getElements(String xPath, Duration wait) throws XWebException
+	{
+		return getElements(xPath);
+	}
 	
 	/**
 	 * Find a list of elements that match the xpath expression.

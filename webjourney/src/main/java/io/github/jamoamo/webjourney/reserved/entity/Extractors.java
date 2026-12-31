@@ -147,11 +147,7 @@ public final class Extractors
 				return new ConstantExtractor(extractor.thenConstant()
 					 .value(),
 					 new RegexCondition(
-						  getStringExtractor(extractor.ifExtractValue()
-								.path(),
-								extractor.ifExtractValue()
-									 .attribute(),
-								true),
+						  getConditionExtractor(extractor.ifExtractValue()),
 						  extractor.regexPattern()));
 		  }
 		  LOGGER.debug("No extractor found");
@@ -180,10 +176,7 @@ public final class Extractors
 		  boolean extractCollectionSingularly,
 		  boolean hasConverter)
 	 {
-		  IExtractor<String> ifExtractor = getStringExtractor(extractor.ifExtractValue()
-				.path(), extractor.
-					 ifExtractValue()
-					 .attribute(), true);
+		  IExtractor<String> ifExtractor = getConditionExtractor(extractor.ifExtractValue());
 		  RegexCondition condition = new RegexCondition(ifExtractor, extractor.regexPattern());
 		  LOGGER.debug("Get Value Extractor with regex condition match");
 		  return getValueExtractor(
@@ -255,10 +248,7 @@ public final class Extractors
 	 private static IExtractor getRegexMatchConditionalUrlExtractor(ConditionalExtractFromUrl.RegexMatch extractor,
 		  FieldInfo fieldInfo)
 	 {
-		  IExtractor<String> ifExtractor = getStringExtractor(extractor.ifExtractValue()
-				.path(), extractor.
-					 ifExtractValue()
-					 .attribute(), true);
+		  IExtractor<String> ifExtractor = getConditionExtractor(extractor.ifExtractValue());
 		  RegexCondition condition = new RegexCondition(ifExtractor, extractor.regexPattern());
 		  LOGGER.debug("Get url Extractor with regex condition match");
 		  return getUrlExtractor(
@@ -296,7 +286,7 @@ public final class Extractors
 				{
 					 LOGGER.debug("Using AttributesExtractor for xpath = " + xPath + "and attribute = " + attribute
 						  + " and optional = " + resolvedOptional);
-					 return new AttributesExtractor(xPath, attribute, condition, resolvedOptional);
+					 return new AttributesExtractor(xPath, attribute, condition, resolvedOptional, waitSeconds);
 				}
 		  }
 		  else if(!attribute.isBlank())
@@ -340,22 +330,20 @@ public final class Extractors
 				LOGGER.debug("Getting text extractor.");
 				return getTextExtractor(xPath, condition, optional, waitSeconds);
 		  }
-		  return getCollectionExtractor(fieldInfo, xPath, hasConverter, condition);
+		  return getCollectionExtractor(fieldInfo, xPath, hasConverter, condition, waitSeconds);
 	 }
 
-	 private static IExtractor<String> getStringExtractor(String path, String attribute, boolean optional)
+	 /**
+	  * An element a condition is evaluated on is always optional: if it is absent the condition is not met.
+	  */
+	 private static IExtractor<String> getConditionExtractor(ExtractValue extractValue)
 	 {
-		  if(!attribute.isBlank())
+		  if(!extractValue.attribute().isBlank())
 		  {
-				LOGGER.debug("Using AttributeExtractor for xpath = " + path + "attribute = " + attribute
-					 + " and optional = " + optional);
-				return new AttributeExtractor(path, attribute, new AlwaysCondition(), optional);
+				return getAttributeExtractor(extractValue.path(), extractValue.attribute(), new AlwaysCondition(), true,
+					 extractValue.waitSeconds());
 		  }
-		  else
-		  {
-				LOGGER.debug("Using ElementTextExtractor for xpath = " + path + " and optional = " + optional);
-				return new ElementTextExtractor(path, new AlwaysCondition(), optional);
-		  }
+		  return getTextExtractor(extractValue.path(), new AlwaysCondition(), true, extractValue.waitSeconds());
 	 }
 
 	 private static IExtractor<String> getTextExtractor(String xPath, ICondition condition, boolean optional,
@@ -392,21 +380,21 @@ public final class Extractors
 	 }
 
 	 private static IExtractor getCollectionExtractor(FieldInfo fieldInfo, String xPath,
-		  boolean hasConverter, ICondition condition)
+		  boolean hasConverter, ICondition condition, long waitSeconds)
 	 {
 		  TypeInfo fieldGenericTypeInfo = getResolvedFieldGenericTypeInfo(fieldInfo);
 		  if(fieldGenericTypeInfo != null && fieldGenericTypeInfo.isStandardType())
 		  {
 				LOGGER.debug("Using ElementTextsCollectionExtractor for xpath = " + xPath);
-				return new ElementTextsCollectionExtractor(xPath, condition);
+				return new ElementTextsCollectionExtractor(xPath, condition, waitSeconds);
 		  }
 		  if(hasConverter)
 		  {
 				LOGGER.debug("Using ElementTextsCollectionExtractor for xpath = " + xPath);
-				return new ElementTextsCollectionExtractor(xPath, condition);
+				return new ElementTextsCollectionExtractor(xPath, condition, waitSeconds);
 		  }
 		  LOGGER.debug("Using ElementListExtractor for xpath = " + xPath);
-		  return new ElementListExtractor(xPath, condition);
+		  return new ElementListExtractor(xPath, condition, waitSeconds);
 	 }
 
 	 private static TypeInfo getResolvedFieldTypeInfo(FieldInfo fieldInfo)

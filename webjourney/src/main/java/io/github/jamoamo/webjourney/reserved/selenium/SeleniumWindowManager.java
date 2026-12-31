@@ -41,20 +41,24 @@ class SeleniumWindowManager
 	private final RemoteWebDriver webDriver;
 	private final boolean screenshotEnabled;
 	private final String screenshotDirectory;
+	private final ElementLookup lookup;
 
 	SeleniumWindowManager(RemoteWebDriver webDriver)
 	{
-		this(webDriver, false, null);
+		this(webDriver, false, null, new ElementLookup(webDriver));
 	}
 
-	SeleniumWindowManager(RemoteWebDriver webDriver, boolean screenshotEnabled, String screenshotDirectory)
+	SeleniumWindowManager(RemoteWebDriver webDriver, boolean screenshotEnabled, String screenshotDirectory,
+		ElementLookup lookup)
 	{
 		this.webDriver = webDriver;
 		this.screenshotEnabled = screenshotEnabled;
 		this.screenshotDirectory = screenshotDirectory;
+		this.lookup = lookup;
 		String windowHandle = this.webDriver.getWindowHandle();
 		SeleniumWindow window =
-			new SeleniumWindow(windowHandle, this.webDriver, this.screenshotEnabled, this.screenshotDirectory);
+			new SeleniumWindow(windowHandle, this.webDriver, this.screenshotEnabled, this.screenshotDirectory,
+				this.lookup);
 		this.windowNames.put(windowHandle, window);
 		LOGGER.info("Starting browser window has handle " + windowHandle);
 		window.setActive(true);
@@ -85,7 +89,7 @@ class SeleniumWindowManager
 		getActiveWindow().setActive(false);
 		this.webDriver.switchTo().newWindow(WindowType.TAB);
 		SeleniumWindow window = new SeleniumWindow(this.webDriver.getWindowHandle(), this.webDriver,
-			this.screenshotEnabled, this.screenshotDirectory);
+			this.screenshotEnabled, this.screenshotDirectory, this.lookup);
 		this.windowNames.put(window.getName(), window);
 		LOGGER.info("Opened new window with handle " + window.getName());
 		window.setActive(true);

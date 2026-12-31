@@ -74,6 +74,19 @@ public interface IValueReader
 	List<String> getElementTexts(String xPath) throws XValueReaderException;
 
 	/**
+	 * Get the text of the elements identified by the xpath, waiting for there to be at least one element.
+	 * @param xPath the element xpath
+	 * @param wait the maximum time to wait for an element to be present. A zero or negative duration disables
+	 * waiting.
+	 * @return the values, empty if there are no elements
+	 * @throws io.github.jamoamo.webjourney.reserved.entity.XValueReaderException if there's an error
+	 */
+	default List<String> getElementTexts(String xPath, Duration wait) throws XValueReaderException
+	{
+		return getElementTexts(xPath);
+	}
+
+	/**
 	 * Get the string value of the text node identified by the xpath.
 	 * <p>
 	 * Default implementation throws {@link UnsupportedOperationException}; provided so that implementations of
@@ -133,6 +146,19 @@ public interface IValueReader
 	 * @throws io.github.jamoamo.webjourney.reserved.entity.XValueReaderException if there's an error
 	 */
 	List<? extends AElement> getElements(String xPath) throws XValueReaderException;
+
+	/**
+	 * Get the elements identified by the xpath, waiting for there to be at least one element.
+	 * @param xPath the element xpath
+	 * @param wait the maximum time to wait for an element to be present. A zero or negative duration disables
+	 * waiting.
+	 * @return the values, empty if there are no elements
+	 * @throws io.github.jamoamo.webjourney.reserved.entity.XValueReaderException if there's an error
+	 */
+	default List<? extends AElement> getElements(String xPath, Duration wait) throws XValueReaderException
+	{
+		return getElements(xPath);
+	}
 	
 	/**
 	 * Get the attribute identified by the element xpath and attribute name.
@@ -165,6 +191,20 @@ public interface IValueReader
 	 * @throws io.github.jamoamo.webjourney.reserved.entity.XValueReaderException if there's an error
 	 */
 	List<String> getAttributes(String xPath, String attr) throws XValueReaderException;
+
+	/**
+	 * Get the attribute of the elements identified by the xpath, waiting for there to be at least one element.
+	 * @param xPath the element xpath
+	 * @param attr the attribute name
+	 * @param wait the maximum time to wait for an element to be present. A zero or negative duration disables
+	 * waiting.
+	 * @return the values, empty if there are no elements
+	 * @throws io.github.jamoamo.webjourney.reserved.entity.XValueReaderException if there's an error
+	 */
+	default List<String> getAttributes(String xPath, String attr, Duration wait) throws XValueReaderException
+	{
+		return getAttributes(xPath, attr);
+	}
 	
 	/**
 	 * Navigates to the provided url.

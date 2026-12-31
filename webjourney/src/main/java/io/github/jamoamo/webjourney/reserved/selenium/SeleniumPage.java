@@ -39,9 +39,17 @@ import org.openqa.selenium.remote.RemoteWebDriver;
 final class SeleniumPage implements IWebPage
 {
 	private final RemoteWebDriver webDriver;
+	private final ElementLookup lookup;
+
 	SeleniumPage(RemoteWebDriver webDriver)
 	{
+		this(webDriver, new ElementLookup(webDriver));
+	}
+
+	SeleniumPage(RemoteWebDriver webDriver, ElementLookup lookup)
+	{
 		this.webDriver = webDriver;
+		this.lookup = lookup;
 	}
 
 	@Override
@@ -53,42 +61,46 @@ final class SeleniumPage implements IWebPage
 	@Override
 	public AElement getElement(String xPath, boolean optional)
 	{
-		return new SeleniumElement(
-			new SingleElementLocator(this.webDriver, By.xpath(xPath), optional),
-			new ScriptExecutor(this.webDriver));
+		return getElement(xPath, optional, null);
 	}
 
 	@Override
 	public AElement getElement(String xPath, boolean optional, Duration wait)
 	{
 		return new SeleniumElement(
-			new SingleElementLocator(this.webDriver, By.xpath(xPath), optional, wait),
-			new ScriptExecutor(this.webDriver));
+			new SingleElementLocator(this.webDriver, By.xpath(xPath), optional, wait, this.lookup),
+			new ScriptExecutor(this.webDriver), this.lookup);
 	}
 
 	@Override
 	public List<? extends AElement> getElements(String xPath)
 	{
-		return listItems(By.xpath(xPath));
+		return getElements(xPath, null);
+	}
+
+	@Override
+	public List<? extends AElement> getElements(String xPath, Duration wait)
+	{
+		return listItems(By.xpath(xPath), wait);
 	}
 
 	@Override
 	public List<? extends AElement> getElementsByTag(String tag)
 	{
-		return listItems(By.tagName(tag));
+		return listItems(By.tagName(tag), null);
 	}
 
 	/**
 	 * Resolves the list once and hands each item its element, so reading the items does not re-run the list query for
 	 * every item (ARM-465).
 	 */
-	private List<? extends AElement> listItems(By by)
+	private List<? extends AElement> listItems(By by, Duration wait)
 	{
-		List<WebElement> found = this.webDriver.findElements(by);
+		List<WebElement> found = this.lookup.findAll(this.webDriver, by, wait);
 		ScriptExecutor executor = new ScriptExecutor(this.webDriver);
 		return IntStream.range(0, found.size())
-			.mapToObj(i -> new ElementListItemLocator(this.webDriver, by, i, found.get(i)))
-			.map(locator -> new SeleniumElement(locator, executor))
+			.mapToObj(i -> new ElementListItemLocator(this.webDriver, by, i, found.get(i), this.lookup))
+			.map(locator -> new SeleniumElement(locator, executor, this.lookup))
 			.toList();
 	}
 	

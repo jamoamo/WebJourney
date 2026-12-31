@@ -45,6 +45,7 @@ class ElementListItemLocator implements ISeleniumElementLocator
 	private final WebDriver driver;
 	private final By by;
 	private final int index;
+	private final ElementLookup lookup;
 	private WebElement cached;
 
 	ElementListItemLocator(
@@ -52,19 +53,21 @@ class ElementListItemLocator implements ISeleniumElementLocator
 		By by,
 		int index)
 	{
-		this(driver, by, index, null);
+		this(driver, by, index, null, new ElementLookup(driver));
 	}
 
 	ElementListItemLocator(
 		WebDriver driver,
 		By by,
 		int index,
-		WebElement resolved)
+		WebElement resolved,
+		ElementLookup lookup)
 	{
 		this.driver = driver;
 		this.by = by;
 		this.index = index;
 		this.cached = resolved;
+		this.lookup = lookup;
 	}
 
 	@Override
@@ -87,7 +90,7 @@ class ElementListItemLocator implements ISeleniumElementLocator
 	{
 		try
 		{
-			return this.driver.findElements(this.by).get(this.index);
+			return this.lookup.findAll(this.driver, this.by, null).get(this.index);
 		}
 		catch (IndexOutOfBoundsException ex)
 		{

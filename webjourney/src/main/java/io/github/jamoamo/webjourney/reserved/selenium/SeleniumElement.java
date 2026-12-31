@@ -65,6 +65,7 @@ class SeleniumElement extends AElement
 
 	private final ISeleniumElementLocator locator;
 	private final ScriptExecutor executor;
+	private final ElementLookup lookup;
 
 	SeleniumElement(ISeleniumElementLocator locator)
 	{
@@ -73,8 +74,14 @@ class SeleniumElement extends AElement
 
 	SeleniumElement(ISeleniumElementLocator locator, ScriptExecutor executor)
 	{
+		this(locator, executor, new ElementLookup(null));
+	}
+
+	SeleniumElement(ISeleniumElementLocator locator, ScriptExecutor executor, ElementLookup lookup)
+	{
 		this.locator = locator;
 		this.executor = executor;
+		this.lookup = lookup;
 	}
 
 	@Override
@@ -86,25 +93,32 @@ class SeleniumElement extends AElement
 	@Override
 	public AElement findElement(String path)
 	{
-		return new SeleniumElement(new ChildElementLocator(this, By.xpath(path), false), this.executor);
+		return findElement(path, false);
 	}
 
 	@Override
 	public AElement findElement(String path, boolean optional)
 	{
-		return new SeleniumElement(new ChildElementLocator(this, By.xpath(path), optional), this.executor);
+		return findElement(path, optional, null);
 	}
 
 	@Override
 	public AElement findElement(String path, boolean optional, Duration wait)
 	{
-		return new SeleniumElement(new ChildElementLocator(this, By.xpath(path), optional, wait), this.executor);
+		return new SeleniumElement(new ChildElementLocator(this, By.xpath(path), optional, wait, this.lookup),
+			this.executor, this.lookup);
 	}
 
 	@Override
 	public List<? extends AElement> findElements(String path) throws XElementDoesntExistException
 	{
-		return childListItems(By.xpath(path));
+		return findElements(path, null);
+	}
+
+	@Override
+	public List<? extends AElement> findElements(String path, Duration wait) throws XElementDoesntExistException
+	{
+		return childListItems(By.xpath(path), wait);
 	}
 
 	@Override
@@ -150,7 +164,7 @@ class SeleniumElement extends AElement
 	@Override
 	public List<? extends AElement> getChildrenByTag(String childElementType) throws XElementDoesntExistException
 	{
-		return childListItems(By.tagName(childElementType));
+		return childListItems(By.tagName(childElementType), null);
 	}
 
 	@Override
@@ -242,12 +256,12 @@ class SeleniumElement extends AElement
 	 * Resolves the child list once and hands each item its element, so reading the items does not re-run the list
 	 * query for every item (ARM-465).
 	 */
-	private List<? extends AElement> childListItems(By by) throws XElementDoesntExistException
+	private List<? extends AElement> childListItems(By by, Duration wait) throws XElementDoesntExistException
 	{
-		List<WebElement> children = withElement(e -> e.findElements(by), List.of());
+		List<WebElement> children = withElement(e -> this.lookup.findAll(e, by, wait), List.of());
 		return IntStream.range(0, children.size())
-			.mapToObj(i -> new ChildElementListItemLocator(this, by, i, false, children.get(i)))
-			.map(childLocator -> new SeleniumElement(childLocator, this.executor))
+			.mapToObj(i -> new ChildElementListItemLocator(this, by, i, false, children.get(i), this.lookup))
+			.map(childLocator -> new SeleniumElement(childLocator, this.executor, this.lookup))
 			.toList();
 	}
 

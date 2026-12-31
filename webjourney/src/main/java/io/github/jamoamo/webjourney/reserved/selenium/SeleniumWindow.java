@@ -52,6 +52,7 @@ final class SeleniumWindow implements IBrowserWindow
 
 	private final boolean screenshotEnabled;
 	private final String screenshotDirectory;
+	private final ElementLookup lookup;
 
 	SeleniumWindow(String windowName, RemoteWebDriver webDriver)
 	{
@@ -61,9 +62,16 @@ final class SeleniumWindow implements IBrowserWindow
 	SeleniumWindow(String windowName, RemoteWebDriver webDriver, boolean screenshotEnabled,
 		String screenshotDirectory)
 	{
+		this(windowName, webDriver, screenshotEnabled, screenshotDirectory, new ElementLookup(webDriver));
+	}
+
+	SeleniumWindow(String windowName, RemoteWebDriver webDriver, boolean screenshotEnabled,
+		String screenshotDirectory, ElementLookup lookup)
+	{
+		this.lookup = lookup;
 		this.windowName = windowName;
 		this.webDriver = webDriver;
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 		this.active = false;
 		this.screenshotEnabled = screenshotEnabled;
 		this.screenshotDirectory = (screenshotDirectory == null || screenshotDirectory.isBlank())
@@ -97,7 +105,7 @@ final class SeleniumWindow implements IBrowserWindow
 	{
 		checkWindowIsActive();
 		this.webDriver.navigate().refresh();
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 		return this.currentPage;
 	}
 
@@ -106,7 +114,7 @@ final class SeleniumWindow implements IBrowserWindow
 	{
 		checkWindowIsActive();
 		this.webDriver.close();
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 	}
 
 	@Override
@@ -118,7 +126,7 @@ final class SeleniumWindow implements IBrowserWindow
 		this.webDriver.navigate().to(url);
 		
 		takeScreenshot();
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 		return this.currentPage;
 	}
 
@@ -131,7 +139,7 @@ final class SeleniumWindow implements IBrowserWindow
 		
 		this.webDriver.navigate().back();
 		takeScreenshot();
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 		return this.currentPage;
 	}
 
@@ -144,7 +152,7 @@ final class SeleniumWindow implements IBrowserWindow
 		
 		this.webDriver.navigate().forward();
 		takeScreenshot();
-		this.currentPage = new SeleniumPage(this.webDriver);
+		this.currentPage = new SeleniumPage(this.webDriver, this.lookup);
 		return this.currentPage;
 	}
 	

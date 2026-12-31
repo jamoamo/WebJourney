@@ -52,7 +52,11 @@ public final class TravelOptions implements ITravelOptions
 
 	private IRetryPolicy retryPolicy = io.github.jamoamo.webjourney.api.RetryPolicyBuilder.builder().build();
 
-	private Duration elementWaitTimeout = Duration.ZERO;
+	private static final Duration DEFAULT_ELEMENT_WAIT_TIMEOUT = Duration.ofSeconds(10);
+
+	private Duration elementWaitTimeout = DEFAULT_ELEMENT_WAIT_TIMEOUT;
+
+	private Duration optionalElementWaitTimeout = DEFAULT_ELEMENT_WAIT_TIMEOUT;
 
 	private static final String DEFAULT_SCREENSHOT_DIRECTORY = "output/screenshot";
 
@@ -149,17 +153,30 @@ public final class TravelOptions implements ITravelOptions
 	@Override
 	public Duration getElementWaitTimeout()
 	{
-		if(this.elementWaitTimeout == null || this.elementWaitTimeout.isNegative())
-		{
-			return Duration.ZERO;
-		}
-		return this.elementWaitTimeout;
+		return zeroIfUnset(this.elementWaitTimeout);
 	}
 
 	@Override
 	public void setElementWaitTimeout(Duration timeout)
 	{
 		this.elementWaitTimeout = timeout;
+	}
+
+	@Override
+	public Duration getOptionalElementWaitTimeout()
+	{
+		return zeroIfUnset(this.optionalElementWaitTimeout);
+	}
+
+	@Override
+	public void setOptionalElementWaitTimeout(Duration timeout)
+	{
+		this.optionalElementWaitTimeout = timeout;
+	}
+
+	private static Duration zeroIfUnset(Duration timeout)
+	{
+		return timeout == null || timeout.isNegative() ? Duration.ZERO : timeout;
 	}
 
 	@Override

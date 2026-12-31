@@ -28,11 +28,12 @@ import io.github.jamoamo.webjourney.api.ITravelOptions;
 import java.time.Duration;
 
 /**
- * Resolves the effective wait to apply when reading an element.
+ * Resolves the effective wait to apply when reading elements.
  *
  * <p>A field may specify its own wait. When it does not (a negative value), the default configured on the
- * journey's {@link ITravelOptions#getElementWaitTimeout() travel options} is used. When neither is available no
- * wait is applied.
+ * journey's travel options is used: {@link ITravelOptions#getElementWaitTimeout()} for a required element, or
+ * {@link ITravelOptions#getOptionalElementWaitTimeout()} for one the page may be without. When there are no travel
+ * options, no wait is resolved and the read is left to apply its own default.
  *
  * @author James Amoore
  */
@@ -45,41 +46,30 @@ final class ElementWaitResolver
 	/**
 	 * Resolves the wait to apply for an element read.
 	 *
-	 * @param waitSeconds the field level wait in seconds. A negative value inherits the global default.
-	 * @param context     the entity creation context, providing access to the global default. May be {@code null}.
+	 * @param waitSeconds  the field level wait in seconds. A negative value inherits the travel options' default.
+	 * @param mayBeAbsent  whether the page may properly be without the element, as for optional elements and lists.
+	 * @param context      the entity creation context, providing access to the travel options. May be {@code null}.
 	 *
-	 * @return the wait to apply. Never {@code null} and never negative.
+	 * @return the wait to apply, never negative, or {@code null} if none is configured.
 	 */
-	static Duration resolve(long waitSeconds, EntityCreationContext context)
+	static Duration resolve(long waitSeconds, boolean mayBeAbsent, EntityCreationContext context)
 	{
 		if(waitSeconds >= 0)
 		{
 			return Duration.ofSeconds(waitSeconds);
 		}
-		return resolveGlobalDefault(context);
-	}
-
-	private static Duration resolveGlobalDefault(EntityCreationContext context)
-	{
-		if(context == null)
-		{
-			return Duration.ZERO;
-		}
-		IJourneyContext journeyContext = context.getJourneyContext();
-		if(journeyContext == null)
-		{
-			return Duration.ZERO;
-		}
-		ITravelOptions options = journeyContext.getOptions();
+		ITravelOptions options = travelOptions(context);
 		if(options == null)
 		{
-			return Duration.ZERO;
+			return null;
 		}
-		Duration timeout = options.getElementWaitTimeout();
-		if(timeout == null || timeout.isNegative())
-		{
-			return Duration.ZERO;
-		}
-		return timeout;
+		Duration timeout = mayBeAbsent ? options.getOptionalElementWaitTimeout() : options.getElementWaitTimeout();
+		return timeout == null || timeout.isNegative() ? Duration.ZERO : timeout;
+	}
+
+	private static ITravelOptions travelOptions(EntityCreationContext context)
+	{
+		IJourneyContext journeyContext = context == null ? null : context.getJourneyContext();
+		return journeyContext == null ? null : journeyContext.getOptions();
 	}
 }

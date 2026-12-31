@@ -182,7 +182,8 @@ class ElementListResolutionTest
 		WebElement child2 = rowWithText("b");
 		By cells = By.xpath("td");
 		when(parent.findElements(cells)).thenReturn(List.of(child1, child2));
-		SeleniumElement element = new SeleniumElement(new ElementListItemLocator(this.driver, ROWS, 0, parent));
+		SeleniumElement element = new SeleniumElement(
+			new ElementListItemLocator(this.driver, ROWS, 0, parent, new ElementLookup(this.driver)));
 
 		List<? extends AElement> children = element.findElements("td");
 		for (AElement child : children)
@@ -203,7 +204,8 @@ class ElementListResolutionTest
 		By tds = By.tagName("td");
 		List<WebElement> cells = List.of(rowWithText("a"), rowWithText("b"));
 		when(parent.findElements(tds)).thenReturn(cells);
-		SeleniumElement element = new SeleniumElement(new ElementListItemLocator(this.driver, ROWS, 0, parent));
+		SeleniumElement element = new SeleniumElement(
+			new ElementListItemLocator(this.driver, ROWS, 0, parent, new ElementLookup(this.driver)));
 
 		List<? extends AElement> children = element.getChildrenByTag("td");
 		children.get(0).getElementText();
@@ -231,8 +233,9 @@ class ElementListResolutionTest
 	@Test
 	void listItemLocator_itemNoLongerThere_throwsElementDoesntExist()
 	{
-		when(this.driver.findElements(ROWS)).thenReturn(List.of());
-		ElementListItemLocator locator = new ElementListItemLocator(this.driver, ROWS, 0);
+		WebElement onlyRow = mock(WebElement.class);
+		when(this.driver.findElements(ROWS)).thenReturn(List.of(onlyRow));
+		ElementListItemLocator locator = new ElementListItemLocator(this.driver, ROWS, 1);
 
 		assertThrows(XElementDoesntExistException.class, locator::findElement);
 	}

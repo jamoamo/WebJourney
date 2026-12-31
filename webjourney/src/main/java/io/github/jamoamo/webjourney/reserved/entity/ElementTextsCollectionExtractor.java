@@ -23,6 +23,7 @@
  */
 package io.github.jamoamo.webjourney.reserved.entity;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -33,13 +34,23 @@ class ElementTextsCollectionExtractor implements IExtractor<List<String>>
 {
 	private final String path;
 	private final ICondition condition;
+	private final long waitSeconds;
 
 	ElementTextsCollectionExtractor(
 		String path,
 		ICondition condition)
 	{
+		this(path, condition, -1);
+	}
+
+	ElementTextsCollectionExtractor(
+		String path,
+		ICondition condition,
+		long waitSeconds)
+	{
 		this.path = path;
 		this.condition = condition;
+		this.waitSeconds = waitSeconds;
 	}
 
 	@Override
@@ -48,7 +59,8 @@ class ElementTextsCollectionExtractor implements IExtractor<List<String>>
 	{
 		try
 		{
-			return reader.getElementTexts(this.path);
+			Duration wait = ElementWaitResolver.resolve(this.waitSeconds, true, entityCreationContext);
+			return wait == null ? reader.getElementTexts(this.path) : reader.getElementTexts(this.path, wait);
 		}
 		catch (XValueReaderException ex)
 		{

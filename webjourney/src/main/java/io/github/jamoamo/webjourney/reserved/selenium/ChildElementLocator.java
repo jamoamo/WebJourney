@@ -26,10 +26,7 @@ package io.github.jamoamo.webjourney.reserved.selenium;
 import io.github.jamoamo.webjourney.api.web.XElementDoesntExistException;
 import java.time.Duration;
 import org.openqa.selenium.By;
-import org.openqa.selenium.NoSuchElementException;
-import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.support.ui.FluentWait;
 
 /**
  *
@@ -38,31 +35,32 @@ import org.openqa.selenium.support.ui.FluentWait;
 
 class ChildElementLocator implements ISeleniumElementLocator
 {
-	private static final Duration POLL_INTERVAL = Duration.ofMillis(200);
-
 	private final SeleniumElement element;
 	private final By by;
 	private final boolean optional;
 	private final Duration wait;
+	private final ElementLookup lookup;
 
 	ChildElementLocator(
 		SeleniumElement element,
 		By by,
 		boolean optional)
 	{
-		this(element, by, optional, Duration.ZERO);
+		this(element, by, optional, null, new ElementLookup(null));
 	}
 
 	ChildElementLocator(
 		SeleniumElement element,
 		By by,
 		boolean optional,
-		Duration wait)
+		Duration wait,
+		ElementLookup lookup)
 	{
 		this.element = element;
 		this.by = by;
 		this.optional = optional;
 		this.wait = wait;
+		this.lookup = lookup;
 	}
 
 	@Override
@@ -80,19 +78,8 @@ class ChildElementLocator implements ISeleniumElementLocator
 				"Parent element missing for child identified by: " + this.by.toString());
 		}
 
-		if (this.wait != null && !this.wait.isZero() && !this.wait.isNegative())
-		{
-			return findChildWaiting(parent);
-		}
-
-		try
-		{
-			return parent.findElement(this.by);
-		}
-		catch (NoSuchElementException ex)
-		{
-			return handleMissingElement();
-		}
+		WebElement child = this.lookup.find(parent, this.by, this.wait);
+		return child == null ? handleMissingElement() : child;
 	}
 
 	/**
@@ -102,22 +89,6 @@ class ChildElementLocator implements ISeleniumElementLocator
 	public void invalidate()
 	{
 		this.element.invalidate();
-	}
-
-	private WebElement findChildWaiting(WebElement parent) throws XElementDoesntExistException
-	{
-		try
-		{
-			return new FluentWait<>(parent)
-				.withTimeout(this.wait)
-				.pollingEvery(POLL_INTERVAL)
-				.ignoring(NoSuchElementException.class)
-				.until(p -> p.findElement(this.by));
-		}
-		catch (TimeoutException ex)
-		{
-			return handleMissingElement();
-		}
 	}
 
 	private WebElement handleMissingElement() throws XElementDoesntExistException

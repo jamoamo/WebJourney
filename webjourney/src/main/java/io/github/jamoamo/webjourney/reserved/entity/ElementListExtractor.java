@@ -32,7 +32,12 @@ class ElementListExtractor
 {
 	 ElementListExtractor(String xPath, ICondition condition)
 	 {
-		  super(xPath, condition);
+		  this(xPath, condition, -1);
+	 }
+
+	 ElementListExtractor(String xPath, ICondition condition, long waitSeconds)
+	 {
+		  super(xPath, condition, waitSeconds);
 	 }
 
 }

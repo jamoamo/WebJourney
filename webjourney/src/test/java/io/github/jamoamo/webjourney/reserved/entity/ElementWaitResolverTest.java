@@ -28,6 +28,7 @@ import io.github.jamoamo.webjourney.api.IRetryPolicy;
 import io.github.jamoamo.webjourney.api.ITravelOptions;
 import java.time.Duration;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
@@ -41,42 +42,53 @@ public class ElementWaitResolverTest
 	 public void testResolve_fieldWaitTakesPrecedence()
 	 {
 		  EntityCreationContext context = contextWithGlobalWait(Duration.ofSeconds(30));
-		  assertEquals(Duration.ofSeconds(5), ElementWaitResolver.resolve(5, context));
+		  assertEquals(Duration.ofSeconds(5), ElementWaitResolver.resolve(5, false, context));
 	 }
 
 	 @Test
 	 public void testResolve_fieldWaitZeroDisablesWait()
 	 {
 		  EntityCreationContext context = contextWithGlobalWait(Duration.ofSeconds(30));
-		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(0, context));
+		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(0, false, context));
 	 }
 
 	 @Test
 	 public void testResolve_negativeFieldWaitInheritsGlobalDefault()
 	 {
 		  EntityCreationContext context = contextWithGlobalWait(Duration.ofSeconds(7));
-		  assertEquals(Duration.ofSeconds(7), ElementWaitResolver.resolve(-1, context));
+		  assertEquals(Duration.ofSeconds(7), ElementWaitResolver.resolve(-1, false, context));
 	 }
 
 	 @Test
-	 public void testResolve_nullContextResolvesToZero()
+	 public void testResolve_nullContextResolvesToNothing()
 	 {
-		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(-1, null));
+		  assertNull(ElementWaitResolver.resolve(-1, false, null));
 	 }
 
 	 @Test
-	 public void testResolve_nullJourneyContextResolvesToZero()
+	 public void testResolve_nullJourneyContextResolvesToNothing()
 	 {
 		  EntityCreationContext context =
 				new EntityCreationContext(Mockito.mock(EntityDefn.class), Mockito.mock(IRetryPolicy.class), null);
-		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(-1, context));
+		  assertNull(ElementWaitResolver.resolve(-1, false, context));
 	 }
 
 	 @Test
 	 public void testResolve_nullGlobalDefaultResolvesToZero()
 	 {
 		  EntityCreationContext context = contextWithGlobalWait(null);
-		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(-1, context));
+		  assertEquals(Duration.ZERO, ElementWaitResolver.resolve(-1, false, context));
+	 }
+
+	 @Test
+	 public void testResolve_elementThatMayBeAbsentUsesItsOwnDefault()
+	 {
+		  EntityCreationContext context = contextWithGlobalWait(Duration.ofSeconds(30));
+		  Mockito.when(context.getJourneyContext().getOptions().getOptionalElementWaitTimeout())
+				.thenReturn(Duration.ofSeconds(1));
+		  assertEquals(Duration.ofSeconds(1), ElementWaitResolver.resolve(-1, true, context));
+		  assertEquals(Duration.ofSeconds(30), ElementWaitResolver.resolve(-1, false, context));
+		  assertEquals(Duration.ofSeconds(5), ElementWaitResolver.resolve(5, true, context));
 	 }
 
 	 private static EntityCreationContext contextWithGlobalWait(Duration globalWait)
